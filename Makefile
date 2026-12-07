@@ -18,12 +18,13 @@ HEADERS := $(wildcard src/*.h) $(RUNTIME)
 
 MED_OBJECTS := build/psi_medium_layout.o build/psi-medium_fixed.o build/stage0-medium_fixed.o build/stage1-medium_fixed.o build/pir_medium_layout.o build/pir_medium_decompose.o build/pir_medium_encode.o build/st08_03_psi_medium.o build/st08_04_pir_medium.o build/st08_03_psi_medium_main.o build/st08_04_pir_medium_main.o build/st_group_08_medium.o
 .PHONY: all prepare check-no-v test clean
-all: $(ST_TARGETS) group_08 st08_03_psi_medium st08_04_pir_medium group_08_medium
+all: $(ST_TARGETS) group_08 st08_03_psi_medium st08_04_pir_medium group_08_medium st09_01_ckks_modraise
 prepare: build/.imported build/.runtime
 
-build/.imported: $(wildcard packages/*.gz packages/*.txt packages/*.json) scripts/import_packages.py scripts/import_medium.py $(wildcard tools/*.py)
+build/.imported: $(wildcard packages/*.gz packages/*.txt packages/*.json) scripts/import_packages.py scripts/import_medium.py scripts/import_ckks_modraise.py $(wildcard tools/*.py)
 	python3 scripts/import_packages.py
 	python3 scripts/import_medium.py
+	python3 scripts/import_ckks_modraise.py
 	touch $@
 build/.runtime: build/.imported tools/prepare_runtime.py $(addprefix $(SYSTEM_TEST)/src/,st_common.c st_common.h st_dual.c st_insn.h st_ntt_vectors.h)
 	python3 tools/prepare_runtime.py '$(SYSTEM_TEST)'
@@ -51,14 +52,15 @@ st08_02_pir_small: build/st08_02_pir_small_main.o $(COMMON) $(PIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
 group_08: build/st_group_08.o $(ENTRIES) $(COMMON) $(PSI) $(PIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
-check-no-v: $(OBJECTS) $(MED_OBJECTS)
-	OBJDUMP=$(CROSS_COMPILE)objdump bash '$(SYSTEM_TEST)/scripts/check_no_riscv_v.sh' $(OBJECTS) $(MED_OBJECTS)
+CKKS_OBJECTS := build/st09_01_ckks_modraise.o build/ckks_layout.o build/ckks-modraise_fixed.o
+check-no-v: $(OBJECTS) $(MED_OBJECTS) $(CKKS_OBJECTS)
+	OBJDUMP=$(CROSS_COMPILE)objdump bash '$(SYSTEM_TEST)/scripts/check_no_riscv_v.sh' $(OBJECTS) $(MED_OBJECTS) $(CKKS_OBJECTS)
 
 test: all
 	python3 -m unittest discover -s tests -v
 clean:
 	rm -rf build
-	rm -f $(ST_TARGETS) group_08 st08_03_psi_medium st08_04_pir_medium group_08_medium
+	rm -f $(ST_TARGETS) group_08 st08_03_psi_medium st08_04_pir_medium group_08_medium st09_01_ckks_modraise
 
 # Medium uses package-derived counts and its own CPU objects; Small remains unchanged.
 MED_INC := -Ibuild/imported/psi-medium -Ibuild/imported/stage0-medium -Ibuild/imported/stage1-medium -Ibuild/medium-unified $(INC)
@@ -87,4 +89,12 @@ st08_03_psi_medium: build/st08_03_psi_medium_main.o $(COMMON) $(MED_PSI)
 st08_04_pir_medium: build/st08_04_pir_medium_main.o $(COMMON) $(MED_PIR)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
 group_08_medium: build/st_group_08_medium.o build/st08_03_psi_medium.o build/st08_04_pir_medium.o $(COMMON) $(MED_PSI) $(MED_PIR)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
+
+$(CKKS_OBJECTS): $(HEADERS) build/.imported
+build/st09_01_ckks_modraise.o: src/st09_01_ckks_modraise.c
+	$(CC) $(CFLAGS) -Ibuild/imported/ckks-modraise $(INC) -c $< -o $@
+build/ckks_layout.o: build/.imported
+	$(CC) $(CFLAGS) -c build/imported/ckks-modraise/layout.c -o $@
+st09_01_ckks_modraise: $(CKKS_OBJECTS) $(COMMON)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^

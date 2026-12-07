@@ -154,3 +154,15 @@ TARGET_HOST=BOARD_IP TARGET_USER=root BINARY=st08_04_pir_medium sh scripts/deplo
 原 Runtime 继续负责 MMIO、缓存、同步和结果检查；这些适配用于容纳应用并控制等待时间。
 
 部署时请运行 `scripts/deploy_run.sh`：它会同时传输 ELF 和 `build/imported/` 中的镜像、Golden 与布局位图；只复制 ELF 不能运行测试。PIR CPU 分解和编码仅适用于已交付的 Small、Medium 参数和应用包布局，不可直接用于其他规模。
+
+## CKKS N=65536 升模阶段（独立用例）
+
+按上文设置原 Runtime 和 Linux 交叉工具链，然后运行：
+
+    make
+    make check-no-v
+    TARGET_HOST=BOARD_IP TARGET_USER=root BINARY=st09_01_ckks_modraise sh scripts/deploy_run.sh
+
+固定程序对满槽实数测试密文的两个 q0 分量分别做 INTT，提升至 20 个 32 位 Q 模数，再做 NTT。参数为 N=65536、32768 槽、H=5、scale=2^25。输入来自加密的常量 1。Golden 来自同一密文的 Poseidon CPU 升模结果。每个 lane 使用 11,193,344 字节镜像和 16,384 字节 Guard，板卡沿用原双 hart 路由与 64 MiB lane 间距。每个 lane 检查 40 个 limb 并回收 11,209,728 字节快照。
+
+仓库自带 packages/ckks-modraise.tar.gz，含固定指令、布局、初始镜像及 Golden。接收方沿用原部署命令即可。此用例的 PASS 仅覆盖 ModRaise。完整自举的 CtS、EvalMod、StC 和最后共轭相加尚未接入；真实 HPU 升模执行待测。Producer 软件数据见 [实验记录](https://github.com/adamsir32/inline-asm/tree/feature/ckks-bootstrap-real/experiments/ckks-bootstrap-real)。

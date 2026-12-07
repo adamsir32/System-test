@@ -197,7 +197,8 @@ def exported_steps(graph):
 
 def import_package(source, destination, spec):
     package = read_json(source / "package.json")
-    scheme = "bfv"
+    scheme = spec.get("scheme", "bfv")
+    require(scheme in ("bfv", "ckks"), "unsupported application scheme")
     degree = int(spec["degree"])
     stem = spec["program_stem"]
     require(package.get("schema") == "hpu-application-package" and package.get("schema_version") == 1 and
@@ -246,7 +247,7 @@ def import_package(source, destination, spec):
     validate_source(code, stem, words, [(int(row["line_offset"]), int(row["line_count"])) for row in dma])
     writable, first_access = validate_dma(words, dma, allocations, operations, used)
     levels = {tuple(level["parms_id"]): level["moduli"] for level in parameters["levels"]}
-    output_domain = "coefficient_bit_reversed"
+    output_domain = "canonical_ntt_physical" if scheme == "ckks" else "coefficient_bit_reversed"
     by_span = {(int(row["line_offset"]), int(row["line_count"])): row for row in allocations}
     golden, outputs, order = bytearray(), [], []
     for row in read_rows(files["golden_manifest"]):

@@ -12,7 +12,7 @@ ST_HPU_TIMEOUT_MS=${ST_HPU_TIMEOUT_MS:-120000}
 RUN_TIMEOUT=${RUN_TIMEOUT:-900}
 ST_CPU0=${ST_CPU0:-0}
 ST_CPU1=${ST_CPU1:-1}
-case "$BINARY" in group_08|st08_01_psi_small|st08_02_pir_small|group_08_medium|st08_03_psi_medium|st08_04_pir_medium) ;; *) echo 'invalid BINARY' >&2; exit 2;; esac
+case "$BINARY" in group_08|st08_01_psi_small|st08_02_pir_small|group_08_medium|st08_03_psi_medium|st08_04_pir_medium|st09_01_ckks_modraise) ;; *) echo 'invalid BINARY' >&2; exit 2;; esac
 case "$TARGET_DIR" in /*) ;; *) echo 'TARGET_DIR must be absolute' >&2; exit 2;; esac
 case "$TARGET_DIR" in *[!a-zA-Z0-9_./-]*|*/../*) echo 'invalid TARGET_DIR' >&2; exit 2;; esac
 for n in "$TARGET_PORT" "$ST_DUAL_TIMEOUT_MS" "$ST_HPU_TIMEOUT_MS" "$RUN_TIMEOUT" "$ST_CPU0" "$ST_CPU1"; do
@@ -26,7 +26,11 @@ remote="$TARGET_DIR/$(basename "$run")"
 target="$TARGET_USER@$TARGET_HOST"
 # Connection establishment, lost connections and whole SSH commands are bounded.
 opts='-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3'
-tar -czf "$run/input.tar.gz" "$BINARY" build/imported/*/*.bin
+case "$BINARY" in
+    st09_01_ckks_modraise) set -- build/imported/ckks-modraise/*.bin ;;
+    *) set -- build/imported/psi*/*.bin build/imported/stage*/*.bin ;;
+esac
+tar -czf "$run/input.tar.gz" "$BINARY" "$@"
 printf 'Results: %s\n' "$run"
 timeout -k 5 60 ssh $opts -p "$TARGET_PORT" "$target" "mkdir -p '$TARGET_DIR' && mkdir '$remote' && mkdir '$remote/results'"
 timeout -k 5 180 scp $opts -P "$TARGET_PORT" "$run/input.tar.gz" "$target:$remote/input.tar.gz"
