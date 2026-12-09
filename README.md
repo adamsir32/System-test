@@ -180,4 +180,6 @@ TARGET_HOST=BOARD_IP TARGET_USER=root BINARY=st08_04_pir_medium sh scripts/deplo
 
 板端沿用双 hart、IRQ、状态检查及原有 DDR 映射。从应用包按 DMA 区间装入小块，每次启动使用的 DDR 包括 Guard 在内不超过 30,720,000 字节。跨块保存的数据来自实际 HPU 写回。在 StC 各层、切钥与升模、CtS 各层及其实部、EvalMod 末端和最终投影核对两分量全部系数，最终回收每 lane 一份 12,582,912 字节 Q24 密文。应用瞬时状态保存在运行目录所在文件系统；请选择有充足空间的 TARGET_DIR。板端默认整次超时 24 小时，传输超时 4 小时，可设 RUN_TIMEOUT、TRANSFER_TIMEOUT。执行时间尚待上板测定。
 
-[固定测试数据](https://github.com/adamsir32/System-test/releases/tag/q43-real-fixture-v1) · [Producer 与开发机参考生成方法](https://github.com/adamsir32/inline-asm/tree/feature/ckks-bootstrap-real/experiments/q43) · [Nexus-AM 切钥和升模测试](https://github.com/adamsir32/nexus-am/tree/feature/ckks-bootstrap-real/tests/hputest/src/09_ckks)
+[固定测试数据](https://github.com/adamsir32/System-test/releases/tag/q43-real-fixture-v1) · [Producer 与开发机参考生成方法](https://github.com/adamsir32/inline-asm/tree/feature/ckks-bootstrap-real/experiments/q43) · [Nexus-AM 完整自举与阶段测试](https://github.com/adamsir32/nexus-am/tree/feature/ckks-bootstrap-real/tests/hputest/src/09_ckks)
+
+固定交付波形的全部 32,768 槽最大复数误差为 0.000861259。全 1、单位脉冲和交替 ±1 在同参数 CPU 参考中超过 0.001；各输入的误差与刷新后运算结果见 [精度实测](https://github.com/adamsir32/inline-asm/blob/feature/ckks-bootstrap-real/experiments/q43/RESULTS.md#input-range-on-the-pinned-profile)。
