@@ -176,6 +176,8 @@ TARGET_HOST=BOARD_IP TARGET_USER=root BINARY=st08_04_pir_medium sh scripts/deplo
     make st09_02_ckks_q43 check-q43-no-v
     TARGET_HOST=BOARD_IP TARGET_USER=root BINARY=st09_02_ckks_q43 sh scripts/deploy_run.sh
 
-板端沿用双 hart、IRQ、状态检查及原有 DDR 映射。从应用包按 DMA 区间装入小块，每次启动使用的 DDR 包括 Guard 在内不超过 30,720,000 字节。跨块保存的数据来自实际 HPU 写回。每个逻辑阶段核对两分量全部系数，最终回收每 lane 一份 12,582,912 字节 Q24 密文。应用瞬时状态保存在运行目录所在文件系统；请选择有充足空间的 TARGET_DIR。板端默认整次超时 24 小时，传输超时 4 小时，可设 RUN_TIMEOUT、TRANSFER_TIMEOUT。执行时间尚待上板测定。
+固定分片共 5,052,909,854 字节，解压后的 data.bin 为 6,750,370,560 字节。部署会在板端同时保留传输归档和解压数据；建议 TARGET_DIR 所在文件系统至少有 16 GiB 可用空间，每 lane 临时文件最高占 374,865,920 字节。
+
+板端沿用双 hart、IRQ、状态检查及原有 DDR 映射。从应用包按 DMA 区间装入小块，每次启动使用的 DDR 包括 Guard 在内不超过 30,720,000 字节。跨块保存的数据来自实际 HPU 写回。在 StC 各层、切钥与升模、CtS 各层及其实部、EvalMod 末端和最终投影核对两分量全部系数，最终回收每 lane 一份 12,582,912 字节 Q24 密文。应用瞬时状态保存在运行目录所在文件系统；请选择有充足空间的 TARGET_DIR。板端默认整次超时 24 小时，传输超时 4 小时，可设 RUN_TIMEOUT、TRANSFER_TIMEOUT。执行时间尚待上板测定。
 
 [固定测试数据](https://github.com/adamsir32/System-test/releases/tag/q43-real-fixture-v1) · [Producer 与开发机参考生成方法](https://github.com/adamsir32/inline-asm/tree/feature/ckks-bootstrap-real/experiments/q43) · [Nexus-AM 切钥和升模测试](https://github.com/adamsir32/nexus-am/tree/feature/ckks-bootstrap-real/tests/hputest/src/09_ckks)

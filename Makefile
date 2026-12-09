@@ -101,15 +101,15 @@ st09_01_ckks_modraise: $(CKKS_OBJECTS) $(COMMON)
 
 # Full N65536 Q43 bootstrap uses an optional fixed public release payload.
 Q43_OBJECTS := build/st09_02_ckks_q43.o build/q43_stream.o
-build/q43/issue.inc: scripts/fetch_q43.sh
-sh scripts/fetch_q43.sh
+build/q43/issue.inc: | scripts/fetch_q43.sh
+	sh scripts/fetch_q43.sh
 build/st09_02_ckks_q43.o: src/st09_02_ckks_q43.c src/q43_stream.h src/app_support.h $(RUNTIME) build/q43/issue.inc
-$(CC) $(CFLAGS) $(INC) -Ibuild/q43 -c $< -o $@
+	$(CC) $(CFLAGS) $(INC) -Ibuild/q43 -c $< -o $@
 build/q43_stream.o: src/q43_stream.c src/q43_stream.h
-@mkdir -p build
-$(CC) $(CFLAGS) -Isrc -c $< -o $@
+	@mkdir -p build
+	$(CC) $(CFLAGS) -Isrc -c $< -o $@
 st09_02_ckks_q43: $(Q43_OBJECTS) $(COMMON)
-$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
 .PHONY: check-q43-no-v
 check-q43-no-v: st09_02_ckks_q43
-OBJDUMP=$(CROSS_COMPILE)objdump bash '$(SYSTEM_TEST)/scripts/check_no_riscv_v.sh' $(Q43_OBJECTS) $(COMMON)
+	OBJDUMP=$(CROSS_COMPILE)objdump bash '$(SYSTEM_TEST)/scripts/check_no_riscv_v.sh' $(Q43_OBJECTS) $(COMMON)
