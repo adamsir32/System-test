@@ -166,3 +166,16 @@ TARGET_HOST=BOARD_IP TARGET_USER=root BINARY=st08_04_pir_medium sh scripts/deplo
 固定程序对满槽实数测试密文的两个 q0 分量分别做 INTT，提升至 20 个 32 位 Q 模数，再做 NTT。参数为 N=65536、32768 槽、H=5、scale=2^25。输入来自加密的常量 1。Golden 来自同一密文的 Poseidon CPU 升模结果。每个 lane 使用 11,193,344 字节镜像和 16,384 字节 Guard，板卡沿用原双 hart 路由与 64 MiB lane 间距。每个 lane 检查 40 个 limb 并回收 11,209,728 字节快照。
 
 仓库自带 packages/ckks-modraise.tar.gz，含固定指令、布局、初始镜像及 Golden。接收方沿用原部署命令即可。此用例的 PASS 仅覆盖 ModRaise。完整自举的 CtS、EvalMod、StC 和最后共轭相加尚未接入；真实 HPU 升模执行待测。Producer 软件数据见 [实验记录](https://github.com/adamsir32/inline-asm/tree/feature/ckks-bootstrap-real/experiments/ckks-bootstrap-real)。
+
+## Q43 完整实数自举
+
+新增入口为 st09_02_ckks_q43。N=65536、32768 个实数槽，使用 Poseidon Q43/P22 参数，Q6 输入与 Q24 输出的 scale 均为 2^40。StC、稀疏切钥与有符号升模、CtS、22 阶完整系数 EvalMod、三次倍角和最终实数投影均在 HPU 指令流中执行。输入主密钥权重为 32768，临时稀疏密钥权重为 32。
+
+按前文设置原 System-test Runtime 及 Linux 交叉工具链，然后运行以下命令。专用构建目标首次从本仓库的 GitHub Release 下载固定数据，需要 curl、gzip、tar 及足够的磁盘空间。接收方无需 Poseidon、SEAL、CUDA 或 Producer。
+
+    make st09_02_ckks_q43 check-q43-no-v
+    TARGET_HOST=BOARD_IP TARGET_USER=root BINARY=st09_02_ckks_q43 sh scripts/deploy_run.sh
+
+板端沿用双 hart、IRQ、状态检查及原有 DDR 映射。从应用包按 DMA 区间装入小块，每次启动使用的 DDR 包括 Guard 在内不超过 30,720,000 字节。跨块保存的数据来自实际 HPU 写回。每个逻辑阶段核对两分量全部系数，最终回收每 lane 一份 12,582,912 字节 Q24 密文。应用瞬时状态保存在运行目录所在文件系统；请选择有充足空间的 TARGET_DIR。板端默认整次超时 24 小时，传输超时 4 小时，可设 RUN_TIMEOUT、TRANSFER_TIMEOUT。执行时间尚待上板测定。
+
+[固定测试数据](https://github.com/adamsir32/System-test/releases/tag/q43-real-fixture-v1) · [Producer 与开发机参考生成方法](https://github.com/adamsir32/inline-asm/tree/feature/ckks-bootstrap-real/experiments/q43) · [Nexus-AM 切钥和升模测试](https://github.com/adamsir32/nexus-am/tree/feature/ckks-bootstrap-real/tests/hputest/src/09_ckks)

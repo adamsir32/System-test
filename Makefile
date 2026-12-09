@@ -60,7 +60,7 @@ test: all
 	python3 -m unittest discover -s tests -v
 clean:
 	rm -rf build
-	rm -f $(ST_TARGETS) group_08 st08_03_psi_medium st08_04_pir_medium group_08_medium st09_01_ckks_modraise
+	rm -f st09_02_ckks_q43 $(ST_TARGETS) group_08 st08_03_psi_medium st08_04_pir_medium group_08_medium st09_01_ckks_modraise
 
 # Medium uses package-derived counts and its own CPU objects; Small remains unchanged.
 MED_INC := -Ibuild/imported/psi-medium -Ibuild/imported/stage0-medium -Ibuild/imported/stage1-medium -Ibuild/medium-unified $(INC)
@@ -98,3 +98,18 @@ build/ckks_layout.o: build/.imported
 	$(CC) $(CFLAGS) -c build/imported/ckks-modraise/layout.c -o $@
 st09_01_ckks_modraise: $(CKKS_OBJECTS) $(COMMON)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
+
+# Full N65536 Q43 bootstrap uses an optional fixed public release payload.
+Q43_OBJECTS := build/st09_02_ckks_q43.o build/q43_stream.o
+build/q43/issue.inc: scripts/fetch_q43.sh
+sh scripts/fetch_q43.sh
+build/st09_02_ckks_q43.o: src/st09_02_ckks_q43.c src/q43_stream.h src/app_support.h $(RUNTIME) build/q43/issue.inc
+$(CC) $(CFLAGS) $(INC) -Ibuild/q43 -c $< -o $@
+build/q43_stream.o: src/q43_stream.c src/q43_stream.h
+@mkdir -p build
+$(CC) $(CFLAGS) -Isrc -c $< -o $@
+st09_02_ckks_q43: $(Q43_OBJECTS) $(COMMON)
+$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
+.PHONY: check-q43-no-v
+check-q43-no-v: st09_02_ckks_q43
+OBJDUMP=$(CROSS_COMPILE)objdump bash '$(SYSTEM_TEST)/scripts/check_no_riscv_v.sh' $(Q43_OBJECTS) $(COMMON)
